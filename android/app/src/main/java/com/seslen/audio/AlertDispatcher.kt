@@ -206,8 +206,7 @@ class AlertDispatcher(context: Context) {
     val title = AlertActivity.titleFor(d.category, d.label)
     val text = when (d.category) {
       SoundCategory.NAME -> "“${d.label}” diye seslenildi · $time"
-      SoundCategory.CUSTOM -> time
-      else -> "$time · ${d.label}"
+      else -> time
     }
     val builder = NotificationCompat.Builder(context, ALERT_CHANNEL)
       .setSmallIcon(AlertActivity.iconFor(d.category))

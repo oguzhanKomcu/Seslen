@@ -41,6 +41,7 @@ export interface SeslenConfig {
   batterySaver: boolean;
   /** Pil tasarrufunun devreye girdiği yüzde */
   lowBatteryLevel: number;
+  ignoreSelfPlayback: boolean;
 }
 
 export interface PowerState {
@@ -61,6 +62,8 @@ export interface Detection {
 export interface Level {
   db: number;
   top: { label: string; score: number }[];
+  /** Telefon kendi hoparlöründen medya çalıyor; algılama duraklatıldı. */
+  selfPlaying?: boolean;
 }
 
 export interface CustomSound {

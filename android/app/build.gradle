@@ -81,12 +81,17 @@ android {
     androidResources {
         noCompress += ["tflite"]
     }
+    // Yerel kütüphaneleri APK içinde sıkıştır: indirme boyutu yaklaşık yarıya iner
+    // (MediaPipe ve Vosk kütüphaneleri büyük). Kurulumda bir kez açılırlar.
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+    }
     defaultConfig {
         applicationId "com.seslen"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName "0.1"
     }
     signingConfigs {
         debug {

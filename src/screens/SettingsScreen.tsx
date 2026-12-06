@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import {
   BatteryCharging,
   BatteryLow,
+  Clapperboard,
   Clock,
   Flashlight,
   Gauge,
@@ -93,6 +94,15 @@ export function SettingsScreen() {
 
       <Section title="Hassasiyet" />
       <Card>
+        <ToggleRow
+          icon={Clapperboard}
+          color={colors.warning}
+          title="Telefonun kendi sesini yok say"
+          subtitle="Reels, video ya da müzik hoparlörden çalarken uyarı vermez. Kulaklık takılıysa dinlemeye devam eder."
+          value={config.ignoreSelfPlayback}
+          onChange={v => updateConfig({ ignoreSelfPlayback: v })}
+        />
+        <Divider />
         <Stepper
           icon={Gauge}
           color={colors.primary}

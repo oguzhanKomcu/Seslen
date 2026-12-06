@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { BatteryLow, Ear, Layers, MicOff, Smartphone, Trash2, X } from 'lucide-react-native';
+import { BatteryLow, Clapperboard, Ear, Layers, MicOff, Smartphone, Trash2, X } from 'lucide-react-native';
 import { Banner, Body, Button, Card, Chip, IconBadge, IconButton, Screen, Section } from '../components/ui';
 import { useSeslen } from '../state/SeslenContext';
 import { useOverlayPermission } from '../state/useOverlayPermission';
@@ -40,9 +40,38 @@ const LABEL_TR: Record<string, string> = {
   'domestic animals, pets': 'Evcil hayvan',
   conversation: 'Sohbet',
   'narration, monologue': 'Anlatım',
+  // Uyarı kategorilerinin tüm etiketleri (geçmiş listesinde İngilizce görünmesin)
+  'air horn, truck horn': 'Kamyon kornası',
+  toot: 'Korna',
+  'car alarm': 'Araç alarmı',
+  'police car (siren)': 'Polis sireni',
+  'ambulance (siren)': 'Ambulans sireni',
+  'fire engine, fire truck (siren)': 'İtfaiye sireni',
+  'civil defense siren': 'Sivil savunma sireni',
+  'emergency vehicle': 'Acil durum aracı',
+  'fire alarm': 'Yangın alarmı',
+  'alarm clock': 'Çalar saat',
+  buzzer: 'Zil',
+  'crying, sobbing': 'Ağlama',
+  yip: 'Havlama',
+  'bow-wow': 'Havlama',
+  breaking: 'Kırılma',
 };
 
 export const trLabel = (l: string) => LABEL_TR[l.toLowerCase()] ?? l;
+
+/** Geçmiş listesi için: Türkçesi yoksa modelin İngilizce etiketini göstermek yerine hiç gösterme. */
+function historyDetail(h: Detection): string | null {
+  if (h.category === 'name') {
+    return `“${h.label}”`;
+  }
+  if (h.category === 'custom') {
+    return 'Özel ses';
+  }
+  const tr = LABEL_TR[h.label.toLowerCase()];
+  // Başlıkla aynı anlamı taşıyorsa (ör. "Bebek Ağlıyor · Ağlama") tekrar etmeye gerek yok
+  return tr && !h.title.toLocaleLowerCase('tr').includes(tr.toLocaleLowerCase('tr')) ? tr : null;
+}
 
 function timeOf(ts: number) {
   const d = new Date(ts);
@@ -126,9 +155,7 @@ export function HomeScreen() {
                 <View style={s.flex1}>
                   <Text style={[s.historyTitle, h.danger && s.dangerText]}>{titleOf(h)}</Text>
                   <Text style={s.historyMeta}>
-                    {h.category === 'name' ? `“${h.label}”` : h.category === 'custom' ? 'Özel ses' : trLabel(h.label)}
-                    {'  ·  '}
-                    {ago(h.timestamp)}
+                    {[historyDetail(h), ago(h.timestamp)].filter(Boolean).join('  ·  ')}
                   </Text>
                 </View>
                 <Text style={s.historyTime}>{timeOf(h.timestamp)}</Text>
@@ -221,6 +248,12 @@ function LiveCard({ level }: { level: Level | null }) {
     <>
       <Section title="Şu an duyulan" right={<Chip label={level ? `${Math.round(level.db)} dB` : '—'} />} />
       <Card>
+        {level?.selfPlaying ? (
+          <View style={s.selfPlaying}>
+            <Clapperboard size={18} color={colors.warning} />
+            <Text style={s.selfPlayingText}>Telefonunuz video ya da müzik çalıyor; bu sırada algılama duraklatıldı.</Text>
+          </View>
+        ) : null}
         <View style={s.bars} accessibilityLabel={`Ses seviyesi ${Math.round(level?.db ?? -90)} desibel`}>
           {bars.map((h, i) => (
             <View
@@ -291,6 +324,16 @@ function LastAlert({ d, onClose }: { d: Detection; onClose: () => void }) {
 const ORB = 132;
 
 const s = StyleSheet.create({
+  selfPlaying: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    padding: space.md,
+    marginBottom: space.md,
+    borderRadius: radius.md,
+    backgroundColor: soft(colors.warning, 0.12),
+  },
+  selfPlayingText: { ...type.caption, color: colors.warning, flex: 1, lineHeight: 18 },
   flex1: { flex: 1 },
   center: { textAlign: 'center' },
   dangerText: { color: colors.danger },

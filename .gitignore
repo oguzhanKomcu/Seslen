@@ -79,3 +79,6 @@ android/app/src/main/assets/yamnet.tflite
 
 # Seslen: build sırasında indirilen model
 android/app/src/main/assets/yamnet.tflite
+
+# Derlenmiş APK dosyaları GitHub Releases üzerinden paylaşılır
+*.apk

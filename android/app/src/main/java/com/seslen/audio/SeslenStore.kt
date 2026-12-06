@@ -26,6 +26,8 @@ data class SeslenConfig(
   val batterySaver: Boolean,
   /** Pil tasarrufunun devreye girdiği seviye (%). */
   val lowBatteryLevel: Int,
+  /** Telefonun kendi hoparlöründen çalan medya (Reels, video) sırasında algılamayı duraklat. */
+  val ignoreSelfPlayback: Boolean,
 ) {
   fun isEnabled(c: SoundCategory) = enabled[c.id] ?: true
 
@@ -43,6 +45,7 @@ data class SeslenConfig(
     put("cooldownMs", cooldownMs)
     put("batterySaver", batterySaver)
     put("lowBatteryLevel", lowBatteryLevel)
+    put("ignoreSelfPlayback", ignoreSelfPlayback)
   }
 
   companion object {
@@ -61,6 +64,7 @@ data class SeslenConfig(
       cooldownMs = 6000,
       batterySaver = true,
       lowBatteryLevel = 20,
+      ignoreSelfPlayback = true,
     )
 
     fun fromJson(o: JSONObject): SeslenConfig {
@@ -93,6 +97,7 @@ data class SeslenConfig(
         cooldownMs = o.optLong("cooldownMs", d.cooldownMs).coerceIn(1000, 60000),
         batterySaver = o.optBoolean("batterySaver", d.batterySaver),
         lowBatteryLevel = o.optInt("lowBatteryLevel", d.lowBatteryLevel).coerceIn(5, 50),
+        ignoreSelfPlayback = o.optBoolean("ignoreSelfPlayback", d.ignoreSelfPlayback),
       )
     }
   }

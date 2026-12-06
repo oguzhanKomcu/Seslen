@@ -263,6 +263,8 @@ class SeslenListenerService : Service() {
       var sinceLast = 0
       val lastAlert = HashMap<String, Long>()
       val resolver = CategoryResolver()
+      val selfGuard = SelfPlaybackGuard(this)
+      var selfMuted = false
 
       // İsim algılama için son 1.5 sn'lik ham ses: konuşma YAMNet ile fark edildiğinde
       // Vosk'a geriye dönük beslenir, böylece ismin başı kaçmaz.
@@ -327,9 +329,20 @@ class SeslenListenerService : Service() {
         filled = minOf(window.size, filled + n)
         sinceLast += n
 
+        // --- Telefonun kendi sesi: Reels/video hoparlörden çalarken algılama duraklar ---
+        val muted = config.ignoreSelfPlayback && selfGuard.isSelfPlaying(now)
+        if (muted != selfMuted) {
+          selfMuted = muted
+          Log.i(TAG, if (muted) "Telefon medya çalıyor: algılama duraklatıldı" else "Medya bitti: algılama sürüyor")
+          if (muted && speechActive) {
+            speechActive = false
+            spotter?.flush() // videodaki yarım cümleyi at
+          }
+        }
+
         // --- İsim algılama: Vosk yalnızca YAMNet konuşma duyduğunda çalışır ---
         val sp = spotter
-        val nameOn = sp != null && !saver && config.isEnabled(SoundCategory.NAME)
+        val nameOn = sp != null && !saver && !muted && config.isEnabled(SoundCategory.NAME)
         if (nameOn) {
           for (i in 0 until n) {
             speechRing[ringPos] = pcm[i]
@@ -352,14 +365,15 @@ class SeslenListenerService : Service() {
 
         val db = dbfs(window)
         if (db < config.minDb) {
-          if (SeslenBus.uiVisible) SeslenBus.level(JSONObject().put("db", db.toDouble()).put("top", JSONArray()))
+          if (SeslenBus.uiVisible) SeslenBus.level(JSONObject().put("db", db.toDouble()).put("top", JSONArray()).put("selfPlaying", muted))
           continue
         }
 
         val scores = yam.classify(window)
         if (scores.isEmpty()) continue
         val labels = yam.labels
-        if (SeslenBus.uiVisible) emitLevel(db, scores, labels)
+        if (SeslenBus.uiVisible) emitLevel(db, scores, labels, muted)
+        if (muted) continue
 
         // --- Konuşma var mı? (isim algılamayı uyandırır) ---
         if (nameOn) {
@@ -455,13 +469,13 @@ class SeslenListenerService : Service() {
     SeslenBus.detection(d.toJson())
   }
 
-  private fun emitLevel(db: Float, scores: FloatArray, labels: Array<String>) {
+  private fun emitLevel(db: Float, scores: FloatArray, labels: Array<String>, selfPlaying: Boolean) {
     val top = scores.indices.sortedByDescending { scores[it] }.take(3)
     val arr = JSONArray()
     top.forEach {
       arr.put(JSONObject().put("label", labels.getOrElse(it) { "?" }).put("score", scores[it].toDouble()))
     }
-    SeslenBus.level(JSONObject().put("db", db.toDouble()).put("top", arr))
+    SeslenBus.level(JSONObject().put("db", db.toDouble()).put("top", arr).put("selfPlaying", selfPlaying))
   }
 
   // ---------------------------------------------------------------------------------------------

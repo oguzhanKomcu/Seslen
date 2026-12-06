@@ -158,8 +158,8 @@ class AlertActivity : Activity() {
     val time = SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("tr")).format(Date(ts))
     detail.text = when (c) {
       SoundCategory.NAME -> "“$label” diye seslenildi\n$time"
-      SoundCategory.CUSTOM -> time
-      else -> "$time\n$label"
+      // Diğer seslerde modelin (İngilizce) etiketi gösterilmez; başlık zaten Türkçe.
+      else -> time
     }
 
     pulse?.cancel()
